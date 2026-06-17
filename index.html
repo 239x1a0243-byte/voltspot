@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoltSpot | Premium EV Charging Station Finder</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Locate nearest EV charging stations, view real-time status, calculate charging times, and map the fastest route. Premium EV Locator.">
+  <meta name="keywords" content="EV charging, charging station locator, electric vehicle, Tesla supercharger, DC fast charger, Leaflet map">
+  <!-- Google Fonts: Outfit (headings) & Inter (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+     crossorigin=""/>
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dark-theme">
+  <!-- Fullscreen Login/Signup Overlay -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" fill="url(#lightning-grad-login)" stroke="#10b981" stroke-width="2" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="lightning-grad-login" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#3b82f6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <h2>Volt<span>Spot</span></h2>
+      </div>
+      <p class="login-tagline">Locate & Route to the Nearest EV Chargers</p>
+
+      <!-- Error Message Container -->
+      <div id="auth-error-msg" class="auth-error-msg" style="display: none;"></div>
+
+      <!-- Tab selection for login/signup -->
+      <div class="login-tabs">
+        <button class="login-tab-btn active" id="tab-login-btn">Log In</button>
+        <button class="login-tab-btn" id="tab-signup-btn">Register</button>
+      </div>
+
+      <!-- Log In Form -->
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" required placeholder="name@domain.com">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="auth-submit-btn">Log In</button>
+      </form>
+
+      <!-- Register Form (hidden initially) -->
+      <form id="signup-form" class="auth-form" style="display: none;">
+        <div class="form-group">
+          <label for="signup-name">Display Name</label>
+          <input type="text" id="signup-name" required placeholder="Your Name">
+        </div>
+        <div class="form-group">
+          <label for="signup-email">Email Address</label>
+          <input type="email" id="signup-email" required placeholder="name@domain.com">
+        </div>
+        <div class="form-group">
+          <label for="signup-password">Password</label>
+          <input type="password" id="signup-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="auth-submit-btn">Create Account</button>
+      </form>
+
+      <div class="auth-divider">
+        <span>or</span>
+      </div>
+
+      <!-- Social Logins -->
+      <div class="social-auth-grid">
+        <button type="button" class="social-btn google-btn" id="social-google">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
+          </svg>
+          Google
+        </button>
+        <button type="button" class="social-btn apple-btn" id="social-apple">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.17c.66-.81 1.11-1.93.99-3.06-1 .04-2.21.67-2.93 1.49-.62.69-1.16 1.84-1.01 2.96 1.12.09 2.27-.58 2.95-1.39"/>
+          </svg>
+          Apple
+        </button>
+      </div>
+
+      <div class="guest-access">
+        <a href="#" id="guest-login-btn">Continue as Guest</a>
+      </div>
+      
+      <p class="auth-hint">Demo Mode: Any credentials will log you in!</p>
+    </div>
+  </div>
+
+  <div class="app-container">
+    
+    <!-- Left Sidebar (Collapsible on Mobile) -->
+    <aside class="sidebar" id="sidebar">
+      
+      <!-- App Header -->
+      <header class="app-header">
+        <div class="logo">
+          <svg class="logo-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" fill="url(#lightning-grad)" stroke="#10b981" stroke-width="2" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="lightning-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#10b981"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <h1>Volt<span>Spot</span></h1>
+        </div>
+        <div class="header-right-group">
+          <!-- Profile Badge -->
+          <div class="user-profile-badge" id="user-profile-badge" style="display: none;">
+            <div class="user-avatar" id="user-avatar">G</div>
+            <span class="user-name" id="user-name">Guest</span>
+            <button class="logout-btn" id="logout-btn" title="Log Out">
+              <i data-lucide="log-out"></i>
+            </button>
+          </div>
+          <button class="theme-toggle" id="theme-toggle" title="Toggle Light/Dark Theme">
+            <i data-lucide="sun" class="sun-icon"></i>
+            <i data-lucide="moon" class="moon-icon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Geocoding Search & Suggest Container -->
+      <div class="search-section">
+        <div class="search-bar">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="search-input" placeholder="Search city, ZIP, or location..." autocomplete="off">
+          <button class="clear-search" id="clear-search" style="display: none;">
+            <i data-lucide="x"></i>
+          </button>
+          <button class="locate-btn" id="locate-btn" title="Find my location">
+            <i data-lucide="locate"></i>
+          </button>
+        </div>
+        <div class="search-suggestions" id="search-suggestions"></div>
+      </div>
+
+      <!-- Quick Filter Chips -->
+      <div class="quick-filters">
+        <button class="filter-chip" data-filter="available">
+          <span class="dot available-dot"></span> Available
+        </button>
+        <button class="filter-chip" data-filter="fast">
+          <i data-lucide="zap"></i> DC Fast (50kW+)
+        </button>
+        <button class="filter-chip" data-filter="free">
+          <i data-lucide="dollar-sign"></i> Free Charging
+        </button>
+      </div>
+
+      <!-- App Tabs -->
+      <nav class="app-tabs">
+        <button class="tab-btn active" data-tab="stations">
+          <i data-lucide="map-pin"></i> Stations
+        </button>
+        <button class="tab-btn" data-tab="saved">
+          <i data-lucide="bookmark"></i> Saved
+        </button>
+        <button class="tab-btn" data-tab="calculator">
+          <i data-lucide="calculator"></i> Calculator
+        </button>
+      </nav>
+
+      <!-- Tab Content Panels -->
+      <div class="tab-content">
+        
+        <!-- Panel 1: Station List & Advanced Filters -->
+        <section class="tab-panel active" id="panel-stations">
+          
+          <!-- Filter Controls Dropdown Toggle -->
+          <div class="filter-controls-header">
+            <span class="results-count" id="results-count">Finding stations...</span>
+            <button class="advanced-filters-btn" id="toggle-filters">
+              <i data-lucide="sliders-horizontal"></i> Filters
+            </button>
+          </div>
+
+          <!-- Advanced Filters Box -->
+          <div class="advanced-filters-box" id="advanced-filters-box">
+            <div class="filter-group">
+              <label>Connector Type</label>
+              <div class="checkbox-grid">
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="connector" value="CCS" checked>
+                  <span class="checkmark"></span> CCS (DC Fast)
+                </label>
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="connector" value="Tesla" checked>
+                  <span class="checkmark"></span> Tesla NACS
+                </label>
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="connector" value="Type 2" checked>
+                  <span class="checkmark"></span> Type 2 (AC)
+                </label>
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="connector" value="CHAdeMO" checked>
+                  <span class="checkmark"></span> CHAdeMO
+                </label>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label>Network Providers</label>
+              <div class="checkbox-grid">
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="network" value="Tesla Supercharger" checked>
+                  <span class="checkmark"></span> Tesla
+                </label>
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="network" value="ChargePoint" checked>
+                  <span class="checkmark"></span> ChargePoint
+                </label>
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="network" value="EVgo" checked>
+                  <span class="checkmark"></span> EVgo
+                </label>
+                <label class="custom-checkbox">
+                  <input type="checkbox" name="network" value="Electrify America" checked>
+                  <span class="checkmark"></span> Electrify Am.
+                </label>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <label>Minimum Power (kW)</label>
+              <div class="range-slider-container">
+                <input type="range" id="power-slider" min="7" max="350" value="7" step="5">
+                <div class="range-values">
+                  <span>7 kW</span>
+                  <span id="power-val" class="highlight-val">Any</span>
+                  <span>350 kW</span>
+                </div>
+              </div>
+            </div>
+
+            <button class="apply-filters-btn" id="apply-filters">Apply Filters</button>
+          </div>
+
+          <!-- List of Stations -->
+          <div class="station-list" id="station-list">
+            <!-- Dynamically populated via JS -->
+            <div class="loading-shimmer"></div>
+            <div class="loading-shimmer"></div>
+            <div class="loading-shimmer"></div>
+          </div>
+        </section>
+
+        <!-- Panel 2: Saved / Bookmark Stations -->
+        <section class="tab-panel" id="panel-saved">
+          <div class="empty-state" id="saved-empty-state">
+            <i data-lucide="bookmark" class="empty-icon"></i>
+            <h3>No Saved Stations</h3>
+            <p>Tap the bookmark icon in the station details page to save favorite stations here for quick access.</p>
+          </div>
+          <div class="station-list" id="saved-station-list"></div>
+        </section>
+
+        <!-- Panel 3: EV Charging Calculator -->
+        <section class="tab-panel" id="panel-calculator">
+          <div class="calculator-container">
+            <h2>Charging Cost & Time Estimator</h2>
+            <p class="calc-sub">Estimate how long it will take to charge your EV and the approximate cost.</p>
+            
+            <div class="calc-form">
+              <div class="form-group">
+                <label for="calc-vehicle">Select Battery Capacity</label>
+                <select id="calc-vehicle">
+                  <option value="60">Standard Hatchback / Sedan (~60 kWh)</option>
+                  <option value="82">Long Range Tesla Model 3/Y (~82 kWh)</option>
+                  <option value="100">Premium SUV / Performance (~100 kWh)</option>
+                  <option value="130">Electric Truck / Large SUV (~130 kWh)</option>
+                  <option value="custom">Custom Size...</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="custom-capacity-group" style="display: none;">
+                <label for="custom-capacity">Battery Size (kWh)</label>
+                <input type="number" id="custom-capacity" min="10" max="250" value="75">
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="calc-current">Current %</label>
+                  <input type="number" id="calc-current" min="0" max="99" value="20">
+                </div>
+                <div class="form-group">
+                  <label for="calc-target">Target %</label>
+                  <input type="number" id="calc-target" min="1" max="100" value="80">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="calc-power">Charger Power Level</label>
+                <select id="calc-power">
+                  <option value="11">AC Home / Public (~11 kW)</option>
+                  <option value="50">DC Standard Fast (~50 kW)</option>
+                  <option value="150" selected>DC Rapid Charger (~150 kW)</option>
+                  <option value="250">Tesla Supercharger V3 (~250 kW)</option>
+                  <option value="350">Ultra-Fast Charger (~350 kW)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="calc-rate">Electricity Rate (per kWh)</label>
+                <div class="rate-input-wrapper">
+                  <span class="currency-symbol">$</span>
+                  <input type="number" id="calc-rate" min="0" max="2" value="0.35" step="0.01">
+                </div>
+              </div>
+
+              <button class="calculate-btn" id="run-calculator">Calculate Estimates</button>
+            </div>
+
+            <!-- Calculator Results Cards -->
+            <div class="calculator-results" id="calculator-results" style="display: none;">
+              <div class="result-card time-result">
+                <i data-lucide="clock" class="result-icon"></i>
+                <div class="result-text">
+                  <span class="label">Est. Charge Time</span>
+                  <span class="value" id="result-time">0h 45m</span>
+                  <span class="subtext">Assuming average curve throttling</span>
+                </div>
+              </div>
+
+              <div class="result-card cost-result">
+                <i data-lucide="wallet" class="result-icon"></i>
+                <div class="result-text">
+                  <span class="label">Est. Session Cost</span>
+                  <span class="value" id="result-cost">$18.90</span>
+                  <span class="subtext" id="result-added-kwh">Adds 54 kWh</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- Main Map Viewport & Overlays -->
+    <main class="map-viewport">
+      
+      <!-- Interactive Map Frame -->
+      <div id="map"></div>
+
+      <!-- Quick Legend Overlay -->
+      <div class="map-overlay map-legend">
+        <div class="legend-item">
+          <span class="legend-dot status-available"></span>
+          <span>Available</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot status-occupied"></span>
+          <span>Occupied</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot status-offline"></span>
+          <span>Offline</span>
+        </div>
+      </div>
+
+      <!-- Route Instructions Overlay (When Navigation active) -->
+      <div class="route-overlay-card" id="route-card" style="display: none;">
+        <div class="route-header">
+          <div class="route-title-wrap">
+            <span class="badge badge-active">Route Active</span>
+            <h4 id="route-destination-name">Station Route</h4>
+          </div>
+          <button class="close-route-btn" id="close-route" title="Cancel route">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="route-info-row">
+          <div class="info-metric">
+            <i data-lucide="navigation" class="icon-blue"></i>
+            <div>
+              <span class="val" id="route-distance">0.0 km</span>
+              <span class="lbl">Distance</span>
+            </div>
+          </div>
+          <div class="info-metric">
+            <i data-lucide="clock" class="icon-blue"></i>
+            <div>
+              <span class="val" id="route-duration">0 mins</span>
+              <span class="lbl">Travel Time</span>
+            </div>
+          </div>
+        </div>
+        <div class="route-actions">
+          <button class="btn-primary start-sim-navigation-btn" id="simulate-nav-step">
+            <i data-lucide="play"></i> Start Navigation Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Detail Slide-in Drawer -->
+      <div class="details-drawer" id="details-drawer">
+        <button class="close-drawer-btn" id="close-drawer">
+          <i data-lucide="chevron-down"></i>
+        </button>
+
+        <div class="drawer-content" id="drawer-content">
+          <!-- Dynamically populated via JS -->
+          <div class="drawer-header-skeleton"></div>
+          <div class="drawer-body-skeleton"></div>
+        </div>
+      </div>
+
+    </main>
+    
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+     crossorigin=""></script>
+  <!-- Main Application Script -->
+  <script src="app.js"></script>
+</body>
+</html>
